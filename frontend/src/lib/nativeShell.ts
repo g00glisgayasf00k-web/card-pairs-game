@@ -3,6 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { StatusBar, Style } from "@capacitor/status-bar";
 import { dispatchHardwareBack } from "./nativeBack";
+import { initPlayStoreUpdates } from "./playStoreUpdate";
 
 const BRAND_STATUS = "#0D2B22";
 
@@ -25,6 +26,8 @@ export async function initNativeShell(): Promise<void> {
   } catch {
     /* splash may already be hidden */
   }
+
+  initPlayStoreUpdates();
 }
 
 /**

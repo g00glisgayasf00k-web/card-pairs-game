@@ -361,6 +361,18 @@ After saving env vars, redeploy Render. `/api/payments/config` should return `"g
 3. Server validates with Google, grants gems, records purchase  
 4. App consumes the purchase so the pack can be bought again
 
+### Auto-updates (in-app)
+
+The Android app uses Google Play’s **In-App Updates API** (`@capawesome/capacitor-app-update`):
+
+- On launch and when returning to the app, it checks Play for a newer `versionCode`
+- **Flexible update** (default): downloads in the background; a “Restart now” banner appears when ready
+- **Immediate update**: used for high-priority or very stale versions (Play’s full-screen prompt)
+
+Play Store also auto-updates apps in the background for users who leave auto-update on — this in-app flow helps players get critical fixes sooner.
+
+To test updates, use [internal app sharing](https://developer.android.com/guide/playcore/in-app-updates/test) with a higher `versionCode` than the installed build.
+
 ---
 
 ## Related

@@ -134,6 +134,58 @@ html.native-shell .app.app--game {
   padding: 0;
 }
 
+.app-update-banner {
+  position: fixed;
+  left: max(0.75rem, var(--safe-left));
+  right: max(0.75rem, var(--safe-right));
+  bottom: max(0.75rem, var(--safe-bottom));
+  z-index: 12000;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(8, 35, 28, 0.96);
+  border: 1px solid rgba(232, 197, 71, 0.45);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+}
+
+.app-update-banner__text {
+  margin: 0;
+  flex: 1;
+  font-size: 0.88rem;
+  line-height: 1.35;
+  color: var(--cream);
+}
+
+.app-update-banner__btn {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0d2b22;
+  background: linear-gradient(180deg, #f0d96a 0%, #d4a82a 100%);
+  cursor: pointer;
+}
+
+.app-update-banner__btn:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.app-update-banner__dismiss {
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: rgba(245, 240, 230, 0.7);
+  font-size: 1.25rem;
+  line-height: 1;
+  padding: 0.15rem 0.35rem;
+  cursor: pointer;
+}
+
 /* Home: pad the shell, not the outer page — avoids min-h-dvh + padding clipping under #root */
 html.native-shell .bg-home-page {
   padding: 0;

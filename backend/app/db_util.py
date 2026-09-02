@@ -138,6 +138,26 @@ def ensure_schema():
 
     _migrate_tournament_period_key(engine, inspector, is_sqlite)
     _migrate_tournament_duration_ms(engine, inspector)
+    _migrate_purchase_records(engine, inspector, is_sqlite)
+
+
+def _migrate_purchase_records(engine, inspector, is_sqlite: bool) -> None:
+    if "purchase_records" not in inspector.get_table_names():
+        return
+    cols = {c["name"] for c in inspector.get_columns("purchase_records")}
+    migrations = [
+        ("provider", "ALTER TABLE purchase_records ADD COLUMN provider VARCHAR(16) DEFAULT 'square' NOT NULL"),
+        ("google_purchase_token", "ALTER TABLE purchase_records ADD COLUMN google_purchase_token VARCHAR(512)"),
+    ]
+    for col_name, sql in migrations:
+        if col_name in cols:
+            continue
+        try:
+            with engine.begin() as conn:
+                conn.execute(text(sql))
+            cols.add(col_name)
+        except OperationalError:
+            pass
 
 
 def _migrate_tournament_duration_ms(engine, inspector) -> None:

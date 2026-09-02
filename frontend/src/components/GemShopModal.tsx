@@ -16,6 +16,11 @@ import {
   setCardSuitStyle,
 } from "../lib/cardStyle";
 import { fetchPaymentConfig, type PaymentConfig, type PaymentPack } from "../lib/payments";
+import {
+  googlePlayBillingAvailable,
+  loadGooglePlayPrices,
+  purchaseGemPackOnGooglePlay,
+} from "../lib/googlePlayBilling";
 import { loadProgress, saveProgress } from "../lib/progress";
 import {
   ENERGY_VIDEO_REWARD,
@@ -119,10 +124,19 @@ export function GemShopModal({ onClose, onBalanceChange, emphasizeEnergy = false
   const [energyAdBusy, setEnergyAdBusy] = useState(false);
   const [paymentConfig, setPaymentConfig] = useState<PaymentConfig | null>(null);
   const [checkoutPack, setCheckoutPack] = useState<PaymentPack | null>(null);
+  const [googlePrices, setGooglePrices] = useState<Record<string, string>>({});
+  const [googlePurchaseBusy, setGooglePurchaseBusy] = useState<string | null>(null);
+  const [purchaseError, setPurchaseError] = useState<string | null>(null);
 
   const loggedIn = typeof localStorage !== "undefined" && !!localStorage.getItem("token");
-  const purchasesEnabled = Boolean(paymentConfig?.enabled && loggedIn);
-  const shopPacks = paymentConfig?.packs?.length ? paymentConfig.packs : FALLBACK_PACKS;
+  const useGooglePlay = googlePlayBillingAvailable();
+  const squareEnabled = Boolean(paymentConfig?.square?.enabled && loggedIn && !useGooglePlay);
+  const googleEnabled = Boolean(paymentConfig?.google_play?.enabled && loggedIn && useGooglePlay);
+  const purchasesEnabled = squareEnabled || googleEnabled;
+  const basePacks = useGooglePlay
+    ? paymentConfig?.google_play?.packs
+    : paymentConfig?.square?.packs;
+  const shopPacks = basePacks?.length ? basePacks : FALLBACK_PACKS;
 
   const saved = loadProgress();
   const { energy } = syncEnergyState();
@@ -168,6 +182,13 @@ export function GemShopModal({ onClose, onBalanceChange, emphasizeEnergy = false
   }, []);
 
   useEffect(() => {
+    if (!googleEnabled || !paymentConfig?.google_play?.packs?.length) return;
+    void loadGooglePlayPrices(paymentConfig.google_play.packs)
+      .then(setGooglePrices)
+      .catch(() => setGooglePrices({}));
+  }, [googleEnabled, paymentConfig]);
+
+  useEffect(() => {
     if (!adKind) return;
 
     const start = Date.now();
@@ -191,7 +212,25 @@ export function GemShopModal({ onClose, onBalanceChange, emphasizeEnergy = false
       saveProgress({ ...progress, credits });
     }
     setCheckoutPack(null);
+    setPurchaseError(null);
     refresh();
+  };
+
+  const handleGooglePurchase = async (pack: PaymentPack) => {
+    if (!googleEnabled || googlePurchaseBusy) return;
+    setPurchaseError(null);
+    setGooglePurchaseBusy(pack.id);
+    try {
+      const { credits } = await purchaseGemPackOnGooglePlay(pack);
+      handlePurchaseSuccess(credits);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Purchase failed";
+      if (!/cancel/i.test(msg)) {
+        setPurchaseError(msg);
+      }
+    } finally {
+      setGooglePurchaseBusy(null);
+    }
   };
 
   const handleBuyEnergy = () => {
@@ -332,13 +371,22 @@ export function GemShopModal({ onClose, onBalanceChange, emphasizeEnergy = false
     </section>
   );
 
-  const purchaseBanner = !paymentConfig?.enabled ? (
+  const paymentsConfigured = Boolean(
+    paymentConfig?.square?.enabled || paymentConfig?.google_play?.enabled
+  );
+  const purchaseProviderLabel = useGooglePlay ? "Google Play" : "Square";
+
+  const purchaseBanner = !paymentsConfigured ? (
     <p className="hk-shop__banner" role="status">
       Gem purchases are not available yet. Free video rewards are still available below.
     </p>
   ) : !loggedIn ? (
     <p className="hk-shop__banner" role="status">
-      Sign in to buy gems with Square. Free video rewards are still available below.
+      Sign in to buy gems with {purchaseProviderLabel}. Free video rewards are still available below.
+    </p>
+  ) : purchaseError ? (
+    <p className="hk-shop__banner hk-shop__banner--error" role="alert">
+      {purchaseError}
     </p>
   ) : null;
 
@@ -439,14 +487,18 @@ export function GemShopModal({ onClose, onBalanceChange, emphasizeEnergy = false
       <h3 className="hk-shop__title">Buy gems</h3>
       <p className="hk-shop__note">
         {purchasesEnabled
-          ? "Secure card checkout powered by Square."
-          : paymentConfig?.enabled
+          ? useGooglePlay
+            ? "Purchases are handled securely by Google Play."
+            : "Secure card checkout powered by Square."
+          : paymentsConfigured
             ? "Sign in to purchase gem packs."
             : "Gem packs will be available here soon."}
       </p>
       <ul className="hk-shop__grid">
         {shopPacks.map((pack) => {
           const featured = pack.id === FEATURED_PACK_ID;
+          const priceLabel = googlePrices[pack.id] ?? pack.price_label;
+          const busy = googlePurchaseBusy === pack.id;
           return (
             <li key={pack.id}>
               <div
@@ -470,10 +522,17 @@ export function GemShopModal({ onClose, onBalanceChange, emphasizeEnergy = false
                 <button
                   type="button"
                   className="hk-shop-card__cta"
-                  onClick={() => purchasesEnabled && setCheckoutPack(pack)}
-                  disabled={!purchasesEnabled}
+                  onClick={() => {
+                    if (!purchasesEnabled || busy) return;
+                    if (googleEnabled) {
+                      void handleGooglePurchase(pack);
+                    } else {
+                      setCheckoutPack(pack);
+                    }
+                  }}
+                  disabled={!purchasesEnabled || busy}
                 >
-                  {purchasesEnabled ? pack.price_label : "Sign in"}
+                  {busy ? "Processing…" : purchasesEnabled ? priceLabel : "Sign in"}
                 </button>
               </div>
             </li>
@@ -522,10 +581,10 @@ export function GemShopModal({ onClose, onBalanceChange, emphasizeEnergy = false
         </div>
       </HomeKitShell>
 
-      {checkoutPack && paymentConfig && (
+      {checkoutPack && paymentConfig?.square?.enabled && (
         <SquareCheckoutModal
           pack={checkoutPack}
-          config={paymentConfig}
+          config={paymentConfig.square}
           onClose={() => setCheckoutPack(null)}
           onSuccess={(credits) => handlePurchaseSuccess(credits)}
         />

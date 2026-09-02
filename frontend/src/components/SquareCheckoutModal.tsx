@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { chargeGemPack, type PaymentConfig, type PaymentPack } from "../lib/payments";
+import { chargeGemPack, type PaymentProviderConfig, type PaymentPack } from "../lib/payments";
 
 declare global {
   interface Window {
@@ -52,7 +52,7 @@ function loadSquareSdk(environment: string): Promise<void> {
 
 interface Props {
   pack: PaymentPack;
-  config: PaymentConfig;
+  config: PaymentProviderConfig;
   onClose: () => void;
   onSuccess: (credits: number, gemsAdded: number) => void;
 }
@@ -68,9 +68,12 @@ export function SquareCheckoutModal({ pack, config, onClose, onSuccess }: Props)
 
     async function init() {
       try {
-        await loadSquareSdk(config.environment);
+        await loadSquareSdk(config.environment ?? "sandbox");
         if (cancelled || !window.Square) return;
-        const payments = window.Square.payments(config.application_id, config.location_id);
+        const payments = window.Square.payments(
+          config.application_id ?? "",
+          config.location_id ?? ""
+        );
         const card = await payments.card();
         await card.attach("#square-card-container");
         if (cancelled) {

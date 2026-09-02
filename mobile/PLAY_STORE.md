@@ -313,6 +313,56 @@ Sideload / debug only (not for Play): see [README.md](./README.md).
 
 ---
 
+## In-app purchases (Google Play Billing)
+
+The **Android app** sells gem packs through Google Play. The **website** uses Square card checkout — do not mix them on the same platform.
+
+### Product IDs (create in Play Console)
+
+Play Console → **Monetize → Products → In-app products** → create **one-time** products:
+
+| Product ID | Gems | Suggested price |
+|------------|------|-----------------|
+| `gems_handful` | 100 | $0.99 |
+| `gems_pouch` | 300 | $2.79 |
+| `gems_vault` | 500 | $4.49 |
+| `gems_treasure` | 1000 | $8.99 |
+
+Product IDs must match exactly (see `backend/app/gem_catalog.py`). Set each product to **Consumable** so players can buy the same pack again.
+
+### Server verification (Render)
+
+The backend verifies purchase tokens with the Google Play Developer API. On Render, set:
+
+| Variable | Value |
+|----------|--------|
+| `GOOGLE_PLAY_PACKAGE_NAME` | `com.royalpokermatch` |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Full JSON key for a service account with Play Console API access |
+
+**Service account setup:**
+
+1. Google Cloud Console → create or select a project → **APIs & Services → Enable APIs** → enable **Google Play Android Developer API**  
+2. **IAM → Service accounts** → create account → create JSON key → copy entire JSON into the Render env var  
+3. Play Console → **Users and permissions** → invite the service account email → grant **View financial data** and **Manage orders and subscriptions** (or Admin for testing)
+
+After saving env vars, redeploy Render. `/api/payments/config` should return `"google_play": { "enabled": true, ... }`.
+
+### Test purchases
+
+1. Upload a build with billing code (`npm run cap:sync:android` then signed AAB)  
+2. Play Console → **Monetize → License testing** → add your Gmail as a license tester  
+3. Install via Internal testing, sign in to the game, open Shop → buy a pack  
+4. License testers are not charged real money
+
+### Purchase flow (reference)
+
+1. App calls Google Play Billing (`@capgo/native-purchases`)  
+2. App POSTs token to `/api/payments/google/verify`  
+3. Server validates with Google, grants gems, records purchase  
+4. App consumes the purchase so the pack can be bought again
+
+---
+
 ## Related
 
 - Debug APK / device install: [README.md](./README.md)  

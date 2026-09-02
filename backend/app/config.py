@@ -36,6 +36,10 @@ class Config:
     SQUARE_ENVIRONMENT = os.environ.get("SQUARE_ENVIRONMENT", "sandbox")
     SQUARE_WEBHOOK_SIGNATURE_KEY = os.environ.get("SQUARE_WEBHOOK_SIGNATURE_KEY", "")
 
+    # Google Play Billing (Android gem shop)
+    GOOGLE_PLAY_PACKAGE_NAME = os.environ.get("GOOGLE_PLAY_PACKAGE_NAME", "com.royalpokermatch")
+    GOOGLE_PLAY_SERVICE_ACCOUNT_JSON = os.environ.get("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON", "")
+
     # Estimated revenue per rewarded ad watch (cents). Tune from AdMob eCPM.
     # Example: $8 eCPM ≈ 0.8¢/view → use 1 for a conservative whole-cent estimate.
     AD_REWARD_CENTS_PER_WATCH = int(os.environ.get("AD_REWARD_CENTS_PER_WATCH", "1"))

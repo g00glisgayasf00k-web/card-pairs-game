@@ -1,9 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import App from "./App";
+import { Root } from "./Root";
 import { AdminApp } from "./admin/AdminApp";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { PortraitGate } from "./components/PortraitGate";
 import { initProgressSync } from "./lib/progressSync";
 import { initNativeShell } from "./lib/nativeShell";
 import { applyCardSuitStyleToDocument } from "./lib/cardStyle";
@@ -16,6 +15,7 @@ import "./styles/multiplayer-kit.css";
 import "./styles/tournament-kit.css";
 import "./styles/home-kit.css";
 import "./styles/game-mobile.css";
+import "./styles/landing.css";
 import "./styles/level-select.css";
 
 const isAdminRoute = window.location.pathname.startsWith("/admin");
@@ -52,9 +52,7 @@ if (isAdminRoute) {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <ErrorBoundary>
-        <PortraitGate>
-          <App />
-        </PortraitGate>
+        <Root />
       </ErrorBoundary>
     </StrictMode>
   );

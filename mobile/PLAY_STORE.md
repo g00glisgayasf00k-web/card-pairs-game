@@ -257,7 +257,7 @@ Every new upload must bump **`versionCode`** in `frontend/android/app/build.grad
 | `versionCode` | Integer Play uses — **must increase** every upload |
 | `versionName` | What users see (`1.2.1`) |
 
-Edit `frontend/android/app/build.gradle`, then:
+Current shipping version is **1.2.11** (`versionCode` 17). Edit `frontend/android/app/build.gradle`, then:
 
 ```powershell
 cd frontend

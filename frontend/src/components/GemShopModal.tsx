@@ -20,8 +20,9 @@ import {
   googlePlayBillingAvailable,
   loadGooglePlayPrices,
   purchaseGemPackOnGooglePlay,
+  recoverPendingGooglePurchases,
 } from "../lib/googlePlayBilling";
-import { loadProgress, saveProgress } from "../lib/progress";
+import { applyServerCredits, loadProgress, saveProgress } from "../lib/progress";
 import {
   ENERGY_VIDEO_REWARD,
   GEM_VIDEO_REWARD,
@@ -126,7 +127,9 @@ export function GemShopModal({ onClose, onBalanceChange, emphasizeEnergy = false
   const [checkoutPack, setCheckoutPack] = useState<PaymentPack | null>(null);
   const [googlePrices, setGooglePrices] = useState<Record<string, string>>({});
   const [googlePurchaseBusy, setGooglePurchaseBusy] = useState<string | null>(null);
+  const [restoreBusy, setRestoreBusy] = useState(false);
   const [purchaseError, setPurchaseError] = useState<string | null>(null);
+  const [purchaseNote, setPurchaseNote] = useState<string | null>(null);
 
   const loggedIn = typeof localStorage !== "undefined" && !!localStorage.getItem("token");
   const useGooglePlay = googlePlayBillingAvailable();
@@ -189,6 +192,24 @@ export function GemShopModal({ onClose, onBalanceChange, emphasizeEnergy = false
   }, [googleEnabled, paymentConfig]);
 
   useEffect(() => {
+    if (!googleEnabled) return;
+    void recoverPendingGooglePurchases()
+      .then((result) => {
+        if (!result || result.recovered < 1) return;
+        applyServerCredits(result.credits);
+        setPurchaseNote(
+          result.recovered === 1
+            ? "Recovered a pending Google Play purchase."
+            : `Recovered ${result.recovered} pending Google Play purchases.`
+        );
+        refresh();
+      })
+      .catch(() => {
+        /* shop can still sell; restore button remains */
+      });
+  }, [googleEnabled, refresh]);
+
+  useEffect(() => {
     if (!adKind) return;
 
     const start = Date.now();
@@ -207,13 +228,36 @@ export function GemShopModal({ onClose, onBalanceChange, emphasizeEnergy = false
   }, [adKind, finishAd]);
 
   const handlePurchaseSuccess = (credits: number) => {
-    const progress = loadProgress();
-    if (progress) {
-      saveProgress({ ...progress, credits });
-    }
+    applyServerCredits(credits);
     setCheckoutPack(null);
     setPurchaseError(null);
+    setPurchaseNote("Gems added to your wallet.");
     refresh();
+  };
+
+  const handleRestorePurchases = async () => {
+    if (!googleEnabled || restoreBusy) return;
+    setRestoreBusy(true);
+    setPurchaseError(null);
+    setPurchaseNote(null);
+    try {
+      const result = await recoverPendingGooglePurchases();
+      if (result && result.recovered > 0) {
+        applyServerCredits(result.credits);
+        setPurchaseNote(
+          result.recovered === 1
+            ? "Recovered a pending Google Play purchase."
+            : `Recovered ${result.recovered} pending Google Play purchases.`
+        );
+        refresh();
+      } else {
+        setPurchaseNote("No pending Google Play purchases to restore.");
+      }
+    } catch (err) {
+      setPurchaseError(err instanceof Error ? err.message : "Could not restore purchases");
+    } finally {
+      setRestoreBusy(false);
+    }
   };
 
   const handleGooglePurchase = async (pack: PaymentPack) => {
@@ -388,6 +432,10 @@ export function GemShopModal({ onClose, onBalanceChange, emphasizeEnergy = false
     <p className="hk-shop__banner hk-shop__banner--error" role="alert">
       {purchaseError}
     </p>
+  ) : purchaseNote ? (
+    <p className="hk-shop__banner" role="status">
+      {purchaseNote}
+    </p>
   ) : null;
 
   const energySection = (
@@ -494,6 +542,16 @@ export function GemShopModal({ onClose, onBalanceChange, emphasizeEnergy = false
             ? "Sign in to purchase gem packs."
             : "Gem packs will be available here soon."}
       </p>
+      {googleEnabled && (
+        <button
+          type="button"
+          className="hk-shop__restore"
+          onClick={() => void handleRestorePurchases()}
+          disabled={restoreBusy}
+        >
+          {restoreBusy ? "Checking Play purchases…" : "Restore pending purchases"}
+        </button>
+      )}
       <ul className="hk-shop__grid">
         {shopPacks.map((pack) => {
           const featured = pack.id === FEATURED_PACK_ID;

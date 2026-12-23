@@ -58,6 +58,6 @@ def create_card_payment(
         detail = data.get("errors", [{}])[0].get("detail", res.text)
         raise SquareError(detail or "Payment failed", res.status_code)
     payment = data.get("payment") or {}
-    if payment.get("status") not in ("COMPLETED", "APPROVED", "PENDING"):
+    if payment.get("status") not in ("COMPLETED", "APPROVED"):
         raise SquareError(f"Payment status: {payment.get('status') or 'unknown'}")
     return payment

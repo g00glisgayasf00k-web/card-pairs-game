@@ -77,6 +77,12 @@ export async function pullRemoteProgress(): Promise<boolean> {
     const local = loadProgress();
 
     if (!remote.progress) {
+      // Keep a guest Level 1 clear (or any local campaign) when a brand-new
+      // account has no cloud save yet.
+      if (local && !isFreshAccountProgress(local)) {
+        await pushProgress(local);
+        return true;
+      }
       clearProgress();
       const fresh = defaultProgress();
       saveProgress(fresh, { skipSync: true });
@@ -154,11 +160,15 @@ export async function beginAccountSession(
 ): Promise<void> {
   if (options.isNewAccount) {
     invalidateProgressPulls();
-    clearProgress();
-    try {
-      await resetMyScores();
-    } catch {
-      /* new account may have no scores yet */
+    const guestSave = loadProgress();
+    const keepGuestCampaign = Boolean(guestSave && !isFreshAccountProgress(guestSave));
+    if (!keepGuestCampaign) {
+      clearProgress();
+      try {
+        await resetMyScores();
+      } catch {
+        /* new account may have no scores yet */
+      }
     }
   } else {
     prepareProgressForAccount(username);

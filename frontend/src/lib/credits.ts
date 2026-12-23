@@ -27,7 +27,7 @@ export interface GemPack {
   priceLabel: string;
 }
 
-/** Display-only prices — grants gems instantly (hook up IAP later). */
+/** Fallback shop prices when the payments API is unreachable. */
 export const GEM_SHOP_PACKS: GemPack[] = [
   { id: "handful", gems: 100, label: "Handful", priceLabel: "$0.99" },
   { id: "pouch", gems: 300, label: "Pouch", priceLabel: "$2.79" },

@@ -41,6 +41,8 @@ export default function App() {
   const [username, setUsername] = useState<string | null>(() => getUsername());
   const [resetToken, setResetToken] = useState<string | null>(() => readResetTokenFromUrl());
   const [openChallengeSheet, setOpenChallengeSheet] = useState(false);
+  const [guestPlay, setGuestPlay] = useState(false);
+  const [guestNeedAccount, setGuestNeedAccount] = useState(false);
 
   useEffect(() => {
     if (!loggedIn) {
@@ -85,8 +87,13 @@ export default function App() {
     setPlayLevel(undefined);
     setChallengeMatch(null);
     setTournamentMatch(null);
+    if (guestPlay) {
+      setGuestPlay(false);
+      setScreen("onboard");
+      return;
+    }
     setScreen(wasMatch ? "onboard" : "levels");
-  }, [challengeMatch, tournamentMatch]);
+  }, [challengeMatch, tournamentMatch, guestPlay]);
 
   useEffect(() => {
     return bindHardwareBackButton(() => {
@@ -122,6 +129,18 @@ export default function App() {
     setTournamentMatch(null);
     setPlayTheme("solo");
     setOpenChallengeSheet(false);
+    setGuestPlay(false);
+    setGuestNeedAccount(false);
+  };
+
+  const startGuestLevel1 = () => {
+    setGuestPlay(true);
+    setGuestNeedAccount(false);
+    setChallengeMatch(null);
+    setTournamentMatch(null);
+    setPlayTheme("solo");
+    setPlayLevel(1);
+    setScreen("game");
   };
 
   const startLevel = (globalLevel: number) => {
@@ -129,6 +148,7 @@ export default function App() {
       setScreen("onboard");
       return;
     }
+    setGuestPlay(false);
     setChallengeMatch(null);
     setTournamentMatch(null);
     setPlayTheme("solo");
@@ -184,7 +204,7 @@ export default function App() {
     );
   }
 
-  if (screen === "game" && loggedIn) {
+  if (screen === "game" && (loggedIn || guestPlay)) {
     return (
       <div className={`app app--game app--theme-${playTheme}`} data-play-theme={playTheme}>
         <GameScreen
@@ -194,6 +214,13 @@ export default function App() {
           tournamentMatch={tournamentMatch}
           onMenu={leaveGameToLobby}
           onSignOut={handleSignOut}
+          guestMode={guestPlay && !loggedIn}
+          onGuestNeedAccount={() => {
+            setGuestPlay(false);
+            setGuestNeedAccount(true);
+            setScreen("onboard");
+            setPlayLevel(undefined);
+          }}
         />
       </div>
     );
@@ -223,6 +250,9 @@ export default function App() {
         onPlay={goToLevels}
         onPlayChallenge={startChallenge}
         onPlayTournament={startTournament}
+        onTryLevel1={startGuestLevel1}
+        guestNeedAccount={guestNeedAccount}
+        onGuestAccountPromptSeen={() => setGuestNeedAccount(false)}
         openChallengeSheet={openChallengeSheet}
         onChallengeSheetOpened={() => setOpenChallengeSheet(false)}
       />

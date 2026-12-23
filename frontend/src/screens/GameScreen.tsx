@@ -16,7 +16,14 @@ import {
   type PowerBuyKind,
   type SpecialType,
 } from "../lib/pokerHands";
-import { campaignLeaderboardPoints, campaignLeaderboardPointsFromProgress, computeLevelStars, challengeKey, challengeProgress, formatChallenge, formatChallengeLabel, applyHandToChallengeCounts, buildChallengeMissionConfig, getLevelConfig, levelPointsMet, levelRequirementsMet, movesRemaining, MAX_LEVEL, outOfMoves, type HandCounts } from "../lib/levels";
+import { campaignLeaderboardPoints, campaignLeaderboardPointsFromProgress, computeLevelStars, challengeKey, challengeProgress, comboLabel, comboMultiplier, formatChallenge, formatChallengeLabel, applyHandToChallengeCounts, buildChallengeMissionConfig, getLevelConfig, levelPointsMet, levelRequirementsMet, movesRemaining, MAX_LEVEL, outOfMoves, type HandCounts } from "../lib/levels";
+import {
+  isGameMuted,
+  onGameMuteChange,
+  playSfx,
+  toggleGameMuted,
+  haptic,
+} from "../lib/gameFeedback";
 import {
   canAffordMovesPack,
   HINT_COST,
@@ -105,6 +112,9 @@ interface Props {
   tournamentMatch?: TournamentBoardPick | null;
   onMenu: () => void;
   onSignOut?: () => void;
+  /** Guest Level 1 — no cloud save; prompt account after the first clear. */
+  guestMode?: boolean;
+  onGuestNeedAccount?: () => void;
 }
 
 type Phase = "playing" | "round_complete" | "campaign_complete" | "moves_failed";
@@ -123,7 +133,6 @@ interface RunState {
   tutorialStep: number;
 }
 
-const ROUND_COMPLETE_MS = 2200;
 
 function formatFinishCountdown(deadlineIso: string, nowMs: number): string {
   const end = Date.parse(deadlineIso);
@@ -222,6 +231,8 @@ export function GameScreen({
   tournamentMatch,
   onMenu,
   onSignOut,
+  guestMode = false,
+  onGuestNeedAccount,
 }: Props) {
   const savedSnapshot = useRef(loadProgress());
   const isChallenge = Boolean(challengeMatch);
@@ -253,6 +264,8 @@ export function GameScreen({
   useEffect(() => {
     applyCardSuitStyleToDocument();
   }, []);
+
+  useEffect(() => onGameMuteChange(setMuted), []);
 
   const [phase, setPhase] = useState<Phase>("playing");
   const [completedLevel, setCompletedLevel] = useState<number | null>(null);
@@ -316,6 +329,9 @@ export function GameScreen({
   const raceStartedAtRef = useRef<number>(performance.now());
   const [raceClockMs, setRaceClockMs] = useState(0);
   const [eloDeltaShown, setEloDeltaShown] = useState<number | null>(null);
+  const [comboStreak, setComboStreak] = useState(0);
+  const comboStreakRef = useRef(0);
+  const [muted, setMuted] = useState(() => isGameMuted());
 
   const boardRef = useRef<GameBoardHandle>(null);
   const boardFeedbackTimer = useRef<number | null>(null);
@@ -551,6 +567,8 @@ export function GameScreen({
     setBoardKey((k) => k + 1);
     setCompletedLevel(null);
     setCompletedStats(null);
+    comboStreakRef.current = 0;
+    setComboStreak(0);
     setPhase("playing");
   }, []);
 
@@ -613,6 +631,8 @@ export function GameScreen({
     levelScoreRef.current = 0;
     levelHandsRef.current = 0;
     levelHandCountsRef.current = {};
+    comboStreakRef.current = 0;
+    setComboStreak(0);
     setPhase("playing");
     setBoardKey((k) => k + 1);
   }, [level, tutorialStep, refreshWallet, challengeEnergyFree]);
@@ -665,16 +685,13 @@ export function GameScreen({
   }, [confirmSpend, credits, revealHintNow, refreshWallet, retryLevel]);
 
   useEffect(() => {
-    if (phase !== "round_complete") return;
-    if (isSpecialRun) return;
-    if (chestReward) return;
-    if (isReplaySession.current) {
-      const id = window.setTimeout(onMenu, ROUND_COMPLETE_MS);
-      return () => window.clearTimeout(id);
+    if (phase === "round_complete" || phase === "campaign_complete") {
+      playSfx("win");
+      haptic("win");
+    } else if (phase === "moves_failed") {
+      playSfx("fail");
     }
-    const id = window.setTimeout(advanceLevel, ROUND_COMPLETE_MS);
-    return () => window.clearTimeout(id);
-  }, [phase, advanceLevel, onMenu, isSpecialRun, chestReward]);
+  }, [phase]);
 
   useEffect(() => {
     if (phase !== "playing") return;
@@ -790,6 +807,8 @@ export function GameScreen({
         isMilestoneChestLevel(level) &&
         !hasClaimedMilestoneChest(level)
       ) {
+        playSfx("chest");
+        haptic("chest");
         setChestReward({
           level,
           gems: rollMilestoneChestGems(level),
@@ -836,6 +855,12 @@ export function GameScreen({
         }
       }
       let awarded = pts;
+      if (!isScoreRace) {
+        const nextCombo = comboStreakRef.current + 1;
+        comboStreakRef.current = nextCombo;
+        setComboStreak(nextCombo);
+        awarded = Math.round(pts * comboMultiplier(nextCombo));
+      }
       if (isScoreRace && goalsJustCleared > 0) {
         const mission = challengeMatch?.mission;
         const mult = rollGoalPayoutMult(
@@ -888,9 +913,16 @@ export function GameScreen({
       ) {
         setPhase("moves_failed");
       }
+      return awarded;
     },
     [tryAdvanceLevel, cfg, effectiveMoveLimit, isScoreRace, challengeMatch]
   );
+
+  const handleInvalidSwipe = useCallback(() => {
+    if (isScoreRace) return;
+    comboStreakRef.current = 0;
+    setComboStreak(0);
+  }, [isScoreRace]);
 
   const handleBuyMoves = useCallback((packId: string) => {
     setRun((prev) => {
@@ -1247,6 +1279,15 @@ export function GameScreen({
               </div>
               <button
                 type="button"
+                className="moves-banner__mute hud-chip-btn"
+                onClick={() => setMuted(toggleGameMuted())}
+                aria-label={muted ? "Unmute sounds" : "Mute sounds"}
+                title={muted ? "Unmute sounds" : "Mute sounds"}
+              >
+                {muted ? "🔇" : "🔊"}
+              </button>
+              <button
+                type="button"
                 className="moves-banner__profile hud-chip-btn hud-labeled-chip"
                 onClick={() => setShowProfile(true)}
                 title={username ? "Your profile" : "Guest profile"}
@@ -1395,6 +1436,12 @@ export function GameScreen({
           </div>
         )}
 
+        {!isScoreRace && comboLabel(comboStreak) && (
+          <p className="combo-bar combo-bar--hud" role="status" aria-live="polite">
+            {comboLabel(comboStreak)} · {comboStreak} hands
+          </p>
+        )}
+
         <div className="mobile-shell__play">
           {tutorialActive && tutorialConfig && (
             <div
@@ -1460,6 +1507,7 @@ export function GameScreen({
                   preferJokerGoals={preferJokerGoals}
                   onHand={handleHand}
                   onActivation={handleActivation}
+                  onInvalidSwipe={handleInvalidSwipe}
                   onFeedback={handleBoardFeedback}
                 />
               </div>
@@ -1748,11 +1796,17 @@ export function GameScreen({
             <div className="levelup-badge round-complete-badge">ROUND COMPLETE!</div>
             <h2>Level {completedLevel} cleared</h2>
             <p className="levelup-label">{completedCfg.label}</p>
+            <div className="round-complete-confetti" aria-hidden>
+              {Array.from({ length: 10 }, (_, i) => (
+                <span key={i} />
+              ))}
+            </div>
             <div className="round-complete-stars" aria-label={`${completedStats?.stars ?? 0} of 3 stars`}>
               {[1, 2, 3].map((i) => (
                 <span
                   key={i}
                   className={`round-complete-star${i <= (completedStats?.stars ?? 0) ? " round-complete-star--lit" : ""}`}
+                  style={{ animationDelay: `${0.12 * i}s` }}
                   aria-hidden
                 >
                   ★
@@ -1798,18 +1852,36 @@ export function GameScreen({
             <p className="round-complete-hint">
               {chestReward
                 ? "Milestone chest ready — open it for gems!"
-                : `Starting level ${level + 1}…`}
+                : guestMode
+                  ? "Create a free account to save this win and unlock Level 2."
+                  : isReplaySession.current
+                    ? "Replay complete — head back to the map when you're ready."
+                    : `Ready for level ${level + 1}?`}
             </p>
             <button
               type="button"
-              className="btn ghost"
+              className="btn"
               onClick={() => {
                 if (chestReward) return;
+                if (guestMode) {
+                  onGuestNeedAccount?.();
+                  return;
+                }
+                if (isReplaySession.current) {
+                  onMenu();
+                  return;
+                }
                 advanceLevel();
               }}
               disabled={Boolean(chestReward)}
             >
-              {chestReward ? "Open chest first" : "Continue now →"}
+              {chestReward
+                ? "Open chest first"
+                : guestMode
+                  ? "Save progress →"
+                  : isReplaySession.current
+                    ? "Back to map →"
+                    : "Continue →"}
             </button>
           </div>
         </div>
@@ -1895,6 +1967,21 @@ export function GameScreen({
                 <> You&apos;re over the {starMoveTarget}-move budget for 3★.</>
               )}
             </p>
+            <div className="moves-failed-progress" aria-hidden>
+              <div
+                className="moves-failed-progress__fill"
+                style={{
+                  width: `${Math.min(100, Math.round((levelScore / Math.max(1, cfg.targetPoints)) * 100))}%`,
+                }}
+              />
+            </div>
+            <p className="moves-failed-progress__label">
+              {Math.min(100, Math.round((levelScore / Math.max(1, cfg.targetPoints)) * 100))}% of the
+              point target
+              {levelScore < cfg.targetPoints
+                ? ` · ${(cfg.targetPoints - levelScore).toLocaleString()} pts short`
+                : " · points cleared"}
+            </p>
             <div className="levelup-perks">
               <div className="perk">
                 <span className="perk-icon">💰</span>
@@ -1932,8 +2019,27 @@ export function GameScreen({
               })}
             </ul>
 
+            {cfg.challenges.some((c) => challengeProgress(levelHandCounts, c) < c.minCount) && (
+              <p className="moves-failed-hint">
+                Still needed:{" "}
+                {cfg.challenges
+                  .filter((c) => challengeProgress(levelHandCounts, c) < c.minCount)
+                  .map((c) => formatChallengeLabel(c))
+                  .join(" · ")}
+              </p>
+            )}
+
             {!MOVES_PACKS.some((p) => canAffordMovesPack(credits, p.id)) && (
-              <p className="moves-failed-hint">Not enough gems — tap 💎 in the HUD to buy more.</p>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setGemShopEnergyFocus(false);
+                  setShowGemShop(true);
+                }}
+              >
+                Get gems to keep going
+              </button>
             )}
 
             <button type="button" className="btn btn-restart-level" onClick={retryLevel}>

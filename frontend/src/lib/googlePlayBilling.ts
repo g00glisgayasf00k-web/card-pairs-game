@@ -3,6 +3,13 @@ import { NativePurchases, PURCHASE_TYPE } from "@capgo/native-purchases";
 import type { PaymentPack } from "./payments";
 import { verifyGooglePurchase } from "./payments";
 
+const GOOGLE_PRODUCT_TO_PACK: Record<string, string> = {
+  gems_handful: "handful",
+  gems_pouch: "pouch",
+  gems_vault: "vault",
+  gems_treasure: "treasure",
+};
+
 /** Google Play Billing — Android app only. */
 export function googlePlayBillingAvailable(): boolean {
   return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
@@ -25,6 +32,24 @@ async function ensureBillingReady(): Promise<void> {
       });
   }
   return initPromise;
+}
+
+async function consumeQuietly(purchaseToken: string): Promise<void> {
+  try {
+    await NativePurchases.consumePurchase({ purchaseToken });
+  } catch {
+    // Gems already granted — consumption failure should not block the user.
+  }
+}
+
+async function grantVerifiedPurchase(
+  packId: string,
+  productId: string,
+  purchaseToken: string
+): Promise<{ credits: number; gemsAdded: number }> {
+  const verified = await verifyGooglePurchase(packId, productId, purchaseToken);
+  await consumeQuietly(purchaseToken);
+  return { credits: verified.credits, gemsAdded: verified.gems_added };
 }
 
 /** Load localized Play Store prices for gem packs. */
@@ -67,7 +92,7 @@ export async function purchaseGemPackOnGooglePlay(
     productIdentifier: productId,
     productType: PURCHASE_TYPE.INAPP,
     autoAcknowledgePurchases: true,
-    isConsumable: false,
+    isConsumable: true,
   });
 
   const purchaseToken = result.purchaseToken;
@@ -75,13 +100,43 @@ export async function purchaseGemPackOnGooglePlay(
     throw new Error("Purchase did not return a token");
   }
 
-  const verified = await verifyGooglePurchase(pack.id, productId, purchaseToken);
+  return grantVerifiedPurchase(pack.id, productId, purchaseToken);
+}
 
-  try {
-    await NativePurchases.consumePurchase({ purchaseToken });
-  } catch {
-    // Gems already granted — consumption failure should not block the user.
+/**
+ * Recover paid-but-ungranted Play purchases after a crash, network drop, or
+ * failed consume. Safe to call on shop open and after login.
+ */
+export async function recoverPendingGooglePurchases(): Promise<{
+  credits: number;
+  recovered: number;
+} | null> {
+  if (!googlePlayBillingAvailable()) return null;
+  await ensureBillingReady();
+
+  const { purchases } = await NativePurchases.getPurchases({
+    productType: PURCHASE_TYPE.INAPP,
+  });
+
+  let credits: number | null = null;
+  let recovered = 0;
+
+  for (const purchase of purchases) {
+    const token = purchase.purchaseToken;
+    const productId = purchase.productIdentifier;
+    if (!token || !productId) continue;
+    if (purchase.purchaseState && purchase.purchaseState !== "1") continue;
+    const packId = GOOGLE_PRODUCT_TO_PACK[productId];
+    if (!packId) continue;
+    try {
+      const granted = await grantVerifiedPurchase(packId, productId, token);
+      credits = granted.credits;
+      recovered += 1;
+    } catch {
+      // Leave the purchase unconsumed so the next launch can retry.
+    }
   }
 
-  return { credits: verified.credits, gemsAdded: verified.gems_added };
+  if (credits == null) return recovered > 0 ? { credits: 0, recovered } : null;
+  return { credits, recovered };
 }

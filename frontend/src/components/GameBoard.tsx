@@ -42,6 +42,7 @@ import {
 } from "../lib/blockers";
 import { mulberry32, type Rng } from "../lib/seededRng";
 import { findHintPath, type HintPath } from "../lib/hintFinder";
+import { playClearFeedback, playInvalidFeedback, unlockGameAudio } from "../lib/gameFeedback";
 import { useSwipePath } from "../hooks/useSwipePath";
 import { PlayingCard } from "./PlayingCard";
 import { SpecialArt } from "./SpecialArt";
@@ -118,8 +119,10 @@ export interface GameBoardHandle {
 }
 
 interface Props {
-  onHand: (result: FullHandResult) => void;
+  onHand: (result: FullHandResult) => void | number;
   onActivation: (pts: number) => void;
+  /** Fired when a swipe is rejected so campaign combos can reset. */
+  onInvalidSwipe?: () => void;
   /** Hide internal HUD — parent renders mobile shell */
   embedded?: boolean;
   /** Block input during level transitions */
@@ -275,6 +278,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
     {
       onHand,
       onActivation,
+      onInvalidSwipe,
       embedded,
       locked = false,
       seedBoard,
@@ -316,6 +320,10 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
     const [dropMap, setDropMap] = useState<Map<string, number>>(new Map());
     const [newKeys, setNewKeys] = useState<Set<string>>(new Set());
     const [busy, setBusy] = useState(false);
+    const [boardShake, setBoardShake] = useState(false);
+    const [scorePop, setScorePop] = useState<string | null>(null);
+    const shakeTimer = useRef<number | null>(null);
+    const scorePopTimer = useRef<number | null>(null);
     const [jokerChoice, setJokerChoice] = useState<{
       path: { row: number; col: number }[];
       options: WildHandOption[];
@@ -414,9 +422,25 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
       [embedded, onFeedback]
     );
 
+    const rejectSwipe = useCallback(
+      (text: string, hint = true) => {
+        playInvalidFeedback();
+        onInvalidSwipe?.();
+        setBoardShake(true);
+        if (shakeTimer.current) window.clearTimeout(shakeTimer.current);
+        shakeTimer.current = window.setTimeout(() => setBoardShake(false), 380);
+        if (embedded) showFeedback(text, hint);
+        else setMessage(text);
+        clear();
+      },
+      [clear, embedded, onInvalidSwipe, showFeedback]
+    );
+
     useEffect(
       () => () => {
         if (toastTimer.current) window.clearTimeout(toastTimer.current);
+        if (shakeTimer.current) window.clearTimeout(shakeTimer.current);
+        if (scorePopTimer.current) window.clearTimeout(scorePopTimer.current);
       },
       []
     );
@@ -755,11 +779,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
         const allCleared = handKeys;
 
         const finalPts = result.totalPoints;
-        let toast = `${HAND_DISPLAY[result.hand]}! +${finalPts}`;
-        if (result.hasJoker) toast += " 🃏";
-
         const earned = specialsEarnedForHand(result.hand);
-        toast += formatEarnedSpecials(earned);
         const order = new Map(validPath.map((p, i) => [pathKey(p.row, p.col), i]));
         setPopping(handKeys);
         setPopOrder(order);
@@ -773,9 +793,17 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
           setPopping(new Set());
           setPopOrder(new Map());
           setHintCell(null);
-          showFeedback(toast);
 
-          onHand(result);
+          const awardedRaw = onHand(result);
+          const awarded = typeof awardedRaw === "number" ? awardedRaw : finalPts;
+          let toast = `${HAND_DISPLAY[result.hand]}! +${awarded}`;
+          if (result.hasJoker) toast += " 🃏";
+          toast += formatEarnedSpecials(earned);
+          showFeedback(toast);
+          playClearFeedback(awarded > finalPts);
+          setScorePop(toast);
+          if (scorePopTimer.current) window.clearTimeout(scorePopTimer.current);
+          scorePopTimer.current = window.setTimeout(() => setScorePop(null), 1100);
 
           if (isTutorialStep) {
             onTutorialStepComplete();
@@ -861,9 +889,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
         const msg = hitsFixed
           ? "Can't swipe through stone pillars"
           : "Clear the glass, crate, or vault blocking that card";
-        if (embedded) showFeedback(msg, true);
-        else setMessage(msg);
-        clear();
+        rejectSwipe(msg);
         return;
       }
 
@@ -885,15 +911,11 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
             finishingSwipe.current = false;
             return;
           }
-          if (embedded) showFeedback("Drag the rainbow onto a card to pick a suit", true);
-          else setMessage("Drag the rainbow onto a card to pick a suit");
-          clear();
+          rejectSwipe("Drag the rainbow onto a card to pick a suit");
           return;
         }
 
-        if (embedded) showFeedback(`Swipe exactly ${POKER_HAND_SIZE} cards`, true);
-        else setMessage(`Swipe exactly ${POKER_HAND_SIZE} cards for a poker hand`);
-        clear();
+        rejectSwipe(`Swipe exactly ${POKER_HAND_SIZE} cards for a poker hand`);
         return;
       }
 
@@ -924,9 +946,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
           sp === "rainbow"
             ? "Drag the rainbow onto a card to clear that suit"
             : "Tap arrow and bomb power cards — only the Joker swipes into hands";
-        if (embedded) showFeedback(hint, true);
-        else setMessage(hint);
-        clear();
+        rejectSwipe(hint);
         return;
       }
 
@@ -940,16 +960,12 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
       );
       if (!resolved) {
         if (!pathIsAdjacent(swipePath)) {
-          if (embedded) showFeedback("Cards must be touching", true);
-          else setMessage("Cards must be touching");
+          rejectSwipe("Cards must be touching");
         } else if (swipePath.length > POKER_HAND_SIZE) {
-          if (embedded) showFeedback(`Use exactly ${POKER_HAND_SIZE} cards (lift finger sooner)`, true);
-          else setMessage(`Use exactly ${POKER_HAND_SIZE} cards — lift finger sooner`);
+          rejectSwipe(`Use exactly ${POKER_HAND_SIZE} cards — lift finger sooner`);
         } else {
-          if (embedded) showFeedback("Not a valid 5-card poker hand", true);
-          else setMessage("Not a valid 5-card poker hand");
+          rejectSwipe("Not a valid 5-card poker hand");
         }
-        clear();
         return;
       }
 
@@ -969,9 +985,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
         } else {
           hint = `Those cards don't make a ${HAND_DISPLAY[tutorialExpectedHand]}. Follow the glowing path.`;
         }
-        if (embedded) showFeedback(hint, true);
-        else setMessage(hint);
-        clear();
+        rejectSwipe(hint);
         return;
       }
 
@@ -997,7 +1011,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
       busy, board, blockers, clear, locked, pathRef,
       activateBomb, activateArrow, activateRainbow, commitResolvedHand,
       guidedPath, tutorialExpectedHand, tutorialWrongSwipeHint, onTutorialStepComplete, embedded, showFeedback,
-      preferJokerGoals,
+      preferJokerGoals, rejectSwipe,
     ]);
 
     const handlePointerUp = () => {
@@ -1026,10 +1040,13 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
       >
         <div
           ref={gridRef}
-          className="grid"
+          className={`grid${boardShake ? " grid--shake" : ""}`}
           data-locked={locked ? "" : undefined}
           style={gridStyle}
-          onPointerDown={(e) => onPointerDown(e, gridRef.current)}
+          onPointerDown={(e) => {
+            unlockGameAudio();
+            onPointerDown(e, gridRef.current);
+          }}
           onPointerMove={(e) => onPointerMove(e, gridRef.current)}
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
@@ -1150,9 +1167,21 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
         {embedded ? (
           <div className="board-fit" ref={fitRef}>
             {grid}
+            {scorePop && (
+              <p className="board-score-pop" role="status" aria-live="polite">
+                {scorePop}
+              </p>
+            )}
           </div>
         ) : (
-          grid
+          <>
+            {grid}
+            {scorePop && (
+              <p className="board-score-pop" role="status" aria-live="polite">
+                {scorePop}
+              </p>
+            )}
+          </>
         )}
 
         {jokerChoice && (

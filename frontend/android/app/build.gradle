@@ -2,14 +2,14 @@ apply plugin: 'com.android.application'
 
 def resolvedVersionCode = 14
 try {
-    def raw = project.findProperty("versionCode") ?: System.getenv("VERSION_CODE") ?: "16"
+    def raw = project.findProperty("versionCode") ?: System.getenv("VERSION_CODE") ?: "17"
     resolvedVersionCode = Integer.parseInt(raw.toString())
 } catch (Exception ignored) {
-    resolvedVersionCode = 14
+    resolvedVersionCode = 17
 }
 
 def resolvedVersionName = (
-    project.findProperty("versionName") ?: System.getenv("VERSION_NAME") ?: "1.2.10"
+    project.findProperty("versionName") ?: System.getenv("VERSION_NAME") ?: "1.2.11"
 ).toString()
 
 android {

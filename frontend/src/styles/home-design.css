@@ -1443,3 +1443,54 @@ html.native-shell .home-screen-shell {
     gap: 0.65rem;
   }
 }
+
+.welcome-onboard__try {
+  width: 100%;
+  margin: 0.35rem 0 0.75rem;
+}
+
+.welcome-onboard__try-link {
+  width: 100%;
+  margin-top: 0.55rem;
+}
+
+.daily-bonus {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 215, 0, 0.28);
+  background: rgba(8, 28, 22, 0.72);
+}
+
+.daily-bonus--ready {
+  box-shadow: 0 0 18px rgba(255, 215, 0, 0.16);
+}
+
+.daily-bonus strong {
+  display: block;
+  font-size: 0.86rem;
+}
+
+.daily-bonus span {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.74rem;
+  opacity: 0.8;
+}
+
+.daily-bonus__cta {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  padding: 0.5rem 0.8rem;
+  font-weight: 800;
+  background: linear-gradient(145deg, #fff3b0, #ffd700 55%, #c9a23a);
+  color: #061a17;
+}
+
+.daily-bonus__cta:disabled {
+  opacity: 0.55;
+}

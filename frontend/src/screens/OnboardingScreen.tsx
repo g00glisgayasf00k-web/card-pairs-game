@@ -15,6 +15,8 @@ import {
   type HomeNavTab,
 } from "../components/home";
 import { loadProgress, applyServerCredits } from "../lib/progress";
+import { claimDailyBonus, getDailyBonusStatus } from "../lib/dailyBonus";
+import { haptic, playSfx } from "../lib/gameFeedback";
 import { MAX_LEVEL } from "../lib/levels";
 import type { ChallengeDto } from "../lib/api";
 import {
@@ -34,6 +36,9 @@ interface Props {
   onPlay: () => void;
   onPlayChallenge: (challenge: ChallengeDto) => void;
   onPlayTournament: (board: TournamentBoardPick) => void;
+  onTryLevel1?: () => void;
+  guestNeedAccount?: boolean;
+  onGuestAccountPromptSeen?: () => void;
   openChallengeSheet?: boolean;
   onChallengeSheetOpened?: () => void;
 }
@@ -49,6 +54,9 @@ export function OnboardingScreen({
   onPlay,
   onPlayChallenge,
   onPlayTournament,
+  onTryLevel1,
+  guestNeedAccount = false,
+  onGuestAccountPromptSeen,
   openChallengeSheet,
   onChallengeSheetOpened,
 }: Props) {
@@ -58,6 +66,7 @@ export function OnboardingScreen({
   const [prizePopup, setPrizePopup] = useState<PrizePopupItem[] | null>(null);
   const { summary, refresh: refreshNotifs } = useNotificationSummary(loggedIn);
   const saved = loadProgress();
+  const dailyBonus = getDailyBonusStatus();
   void walletTick;
 
   useEffect(() => {
@@ -177,6 +186,31 @@ export function OnboardingScreen({
           <>
             <HomeHeroBanner />
 
+            <div className={`daily-bonus${dailyBonus.canClaim ? " daily-bonus--ready" : ""}`}>
+              <div>
+                <strong>Daily bonus</strong>
+                <span>
+                  Day {dailyBonus.nextDay}/7 · +{dailyBonus.reward} gems
+                  {dailyBonus.claimedToday ? " · claimed" : ""}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="daily-bonus__cta"
+                disabled={!dailyBonus.canClaim}
+                onClick={() => {
+                  const granted = claimDailyBonus();
+                  if (granted > 0) {
+                    playSfx("daily");
+                    haptic("daily");
+                    setWalletTick((t) => t + 1);
+                  }
+                }}
+              >
+                {dailyBonus.canClaim ? `Claim +${dailyBonus.reward}` : "Come back tomorrow"}
+              </button>
+            </div>
+
             <div className="flex flex-col gap-3" role="group" aria-label="Play modes">
               <GameModeCard
                 glow="purple"
@@ -209,7 +243,14 @@ export function OnboardingScreen({
             <HomeBottomNav active={activeTab} onSelect={openTab} />
           </>
         ) : (
-          <WelcomeOnboarding onAuthSuccess={() => handleAccountChange()} />
+          <WelcomeOnboarding
+            onAuthSuccess={() => {
+              onGuestAccountPromptSeen?.();
+              handleAccountChange();
+            }}
+            onTryLevel1={onTryLevel1}
+            startAtAuth={guestNeedAccount}
+          />
         )}
       </div>
 

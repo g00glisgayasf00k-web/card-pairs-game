@@ -10,13 +10,15 @@ type Step = "welcome" | "play" | "modes" | "auth";
 
 interface Props {
   onAuthSuccess: () => void;
+  onTryLevel1?: () => void;
+  startAtAuth?: boolean;
 }
 
 const STEPS: Step[] = ["welcome", "play", "modes", "auth"];
 
-export function WelcomeOnboarding({ onAuthSuccess }: Props) {
+export function WelcomeOnboarding({ onAuthSuccess, onTryLevel1, startAtAuth = false }: Props) {
   const [step, setStep] = useState<Step>(() =>
-    hasSeenWelcomeOnboarding() ? "auth" : "welcome"
+    startAtAuth || hasSeenWelcomeOnboarding() ? "auth" : "welcome"
   );
   const stepIndex = STEPS.indexOf(step);
   const isAuth = step === "auth";
@@ -159,6 +161,11 @@ export function WelcomeOnboarding({ onAuthSuccess }: Props) {
             <p className="welcome-slide__lead">
               Free account — progress, gems, and Rating sync to the cloud.
             </p>
+            {onTryLevel1 && (
+              <button type="button" className="welcome-onboard__cta welcome-onboard__try" onClick={onTryLevel1}>
+                Try Level 1 first
+              </button>
+            )}
             <div className="welcome-auth">
               <AuthPanel
                 variant="home"
@@ -192,6 +199,11 @@ export function WelcomeOnboarding({ onAuthSuccess }: Props) {
                 {step === "modes" ? "Create account" : "Next"}
               </button>
             </div>
+            {onTryLevel1 && step === "modes" && (
+              <button type="button" className="welcome-onboard__ghost welcome-onboard__try-link" onClick={onTryLevel1}>
+                Or try Level 1 without an account
+              </button>
+            )}
           </>
         ) : (
           <p className="welcome-onboard__hint">Already have an account? Use Sign in above.</p>

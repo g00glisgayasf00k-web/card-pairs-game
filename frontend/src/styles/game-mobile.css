@@ -1726,8 +1726,8 @@ html.native-shell .app.app--levels {
 
 .powers-confirm__art .special-art--tile,
 .powers-confirm__art .special-token {
-  width: 4rem;
-  height: 4rem;
+  width: 3.3rem;
+  height: 4.6rem;
   object-fit: contain;
 }
 
@@ -1811,7 +1811,7 @@ html.native-shell .app.app--levels {
 
 .powers-tile {
   display: grid;
-  grid-template-columns: 3.7rem 1fr;
+  grid-template-columns: 3.15rem 1fr;
   gap: 0.55rem;
   align-items: start;
   padding: 0.55rem 0.6rem;
@@ -1827,8 +1827,8 @@ html.native-shell .app.app--levels {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3.7rem;
-  height: 3.7rem;
+  width: 3.15rem;
+  height: 4.35rem;
   border-radius: 12px;
   background: rgba(0, 0, 0, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.08);
@@ -4348,7 +4348,7 @@ html.native-shell .app.app--levels {
 }
 
 /* =============================================================================
-   POWER PIECES — glossy Royal Match-style specials
+   POWER PIECES — glossy poker special cards
    ============================================================================= */
 
 .special-token,
@@ -4369,32 +4369,32 @@ html.native-shell .app.app--levels {
 
 .special-token.special-art--tile,
 .power-piece.special-art--tile {
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 2.7rem;
+  height: 3.75rem;
 }
 
 .special-token.special-art--tiny,
 .power-piece.special-art--tiny {
-  width: 1.65rem;
-  height: 1.65rem;
+  width: 1.55rem;
+  height: 2.15rem;
 }
 
 .special-token.special-art--btn,
 .power-piece.special-art--btn {
-  width: 1.55rem;
-  height: 1.55rem;
+  width: 1.22rem;
+  height: 1.7rem;
 }
 
 .special-token.special-art--guide,
 .power-piece.special-art--guide {
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 2.45rem;
+  height: 3.4rem;
 }
 
 .special-token.special-art--hero,
 .power-piece.special-art--hero {
-  width: 3.4rem;
-  height: 3.4rem;
+  width: 2.7rem;
+  height: 3.75rem;
 }
 
 .special-token.special-art--card,
@@ -4421,13 +4421,10 @@ html.native-shell .app.app--levels {
 
 .playing-card.power-card .power-card__shadow {
   position: absolute;
-  left: 18%;
-  right: 18%;
-  bottom: 8%;
-  height: 14%;
-  border-radius: 50%;
+  inset: 6% 8% 2%;
+  border-radius: 6px;
   background: rgba(0, 0, 0, 0.28);
-  filter: blur(2px);
+  filter: blur(3px);
   pointer-events: none;
 }
 
@@ -4440,7 +4437,7 @@ html.native-shell .app.app--levels {
 }
 
 .playing-card.power-card .power-piece__svg {
-  transform: scale(1.2);
+  transform: scale(1.02);
 }
 
 .playing-card.power-card .power-piece--arrow_h,
@@ -4452,10 +4449,6 @@ html.native-shell .app.app--levels {
 
 .playing-card.power-card .power-piece--bomb {
   animation: power-bomb-bob 1.15s ease-in-out infinite;
-}
-
-.playing-card.power-card .power-piece--rainbow .power-piece__svg--ball {
-  animation: power-ball-spin 4.8s linear infinite;
 }
 
 .playing-card.power-card .power-piece__fuse {

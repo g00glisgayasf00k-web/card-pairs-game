@@ -859,37 +859,37 @@ html.deck-four-color .playing-card.suit-clubs {
 }
 
 .special-art--guide {
-  width: 3.25rem;
-  height: 3.25rem;
+  width: 2.45rem;
+  height: 3.4rem;
 }
 
 .special-art--btn {
-  width: 1.55rem;
-  height: 1.55rem;
+  width: 1.22rem;
+  height: 1.7rem;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 
 .special-art--hero {
-  width: 3.4rem;
-  height: 3.4rem;
+  width: 2.7rem;
+  height: 3.75rem;
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
 }
 
 .special-art--hero-main {
-  width: 4.1rem;
-  height: 4.1rem;
+  width: 3.15rem;
+  height: 4.4rem;
   z-index: 1;
 }
 
 .special-art--tile {
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 2.7rem;
+  height: 3.75rem;
   filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.4));
 }
 
 .special-art--tiny {
-  width: 1.65rem;
-  height: 1.65rem;
+  width: 1.55rem;
+  height: 2.15rem;
 }
 
 .special-art--arrow_h.special-art--tile,
@@ -906,8 +906,7 @@ html.deck-four-color .playing-card.suit-clubs {
 .special-art--arrow_v.special-art--arrow {
   background: none;
   border-radius: 0;
-  filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.65));
-  image-rendering: pixelated;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
 }
 
 /* Powers guide — arrows match board (icon-only, cyan glow, no framed box) */
@@ -927,7 +926,7 @@ html.deck-four-color .playing-card.suit-clubs {
 
 .powers-modal__hero-art .special-art--arrow_h.special-art--hero,
 .powers-modal__hero-art .special-art--arrow_v.special-art--hero {
-  filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.7));
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.4));
 }
 
 .special-glyph {

@@ -8,9 +8,24 @@ export type GameSfx =
   | "chest"
   | "daily"
   | "fail"
-  | "tap";
+  | "tap"
+  | "bomb"
+  | "arrow"
+  | "rainbow"
+  | "joker"
+  | "power";
 
-type HapticKind = "clear" | "invalid" | "win" | "combo" | "chest" | "daily";
+type HapticKind =
+  | "clear"
+  | "invalid"
+  | "win"
+  | "combo"
+  | "chest"
+  | "daily"
+  | "bomb"
+  | "arrow"
+  | "rainbow"
+  | "power";
 
 let audioCtx: AudioContext | null = null;
 const muteListeners = new Set<(muted: boolean) => void>();
@@ -124,6 +139,30 @@ export function playSfx(kind: GameSfx): void {
       tone(220, 0.16, "triangle", 0.06);
       tone(165, 0.22, "triangle", 0.05, 0.1);
       break;
+    case "bomb":
+      tone(90, 0.18, "sawtooth", 0.09);
+      tone(55, 0.28, "square", 0.07, 0.04);
+      tone(180, 0.12, "triangle", 0.05, 0.08);
+      break;
+    case "arrow":
+      tone(420, 0.08, "square", 0.05);
+      tone(640, 0.1, "triangle", 0.06, 0.04);
+      tone(880, 0.12, "triangle", 0.05, 0.09);
+      break;
+    case "rainbow":
+      tone(523, 0.1, "triangle", 0.06);
+      tone(659, 0.1, "triangle", 0.06, 0.06);
+      tone(784, 0.12, "triangle", 0.06, 0.12);
+      tone(988, 0.16, "triangle", 0.07, 0.18);
+      break;
+    case "joker":
+      tone(740, 0.08, "triangle", 0.06);
+      tone(988, 0.12, "triangle", 0.06, 0.06);
+      break;
+    case "power":
+      tone(660, 0.08, "triangle", 0.06);
+      tone(990, 0.14, "triangle", 0.07, 0.06);
+      break;
   }
 }
 
@@ -136,6 +175,10 @@ export function haptic(kind: HapticKind): void {
     win: [18, 30, 18, 30, 36],
     chest: [16, 24, 28],
     daily: [12, 20, 16],
+    bomb: [18, 24, 36, 20, 40],
+    arrow: [10, 16, 18],
+    rainbow: [12, 18, 12, 18, 22],
+    power: [14, 20, 16],
   };
   try {
     navigator.vibrate(patterns[kind]);

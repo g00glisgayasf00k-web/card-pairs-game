@@ -1,4 +1,4 @@
-/* =============================================================================
+﻿/* =============================================================================
    MOBILE GAME SHELL — premium phone-first UI (Clash Royale / Candy Crush feel)
    Does not alter card rendering or game logic — layout & chrome only.
    ============================================================================= */
@@ -1637,7 +1637,9 @@ html.native-shell .app.app--levels {
   height: 4.5rem;
 }
 
-.powers-shop-card__art .special-art--tile {
+.powers-shop-card__art .special-art--tile,
+.powers-shop-card__art .special-token,
+.powers-shop-card__art .power-piece.special-art--tile {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -1722,7 +1724,8 @@ html.native-shell .app.app--levels {
   margin-bottom: 0.45rem;
 }
 
-.powers-confirm__art .special-art--tile {
+.powers-confirm__art .special-art--tile,
+.powers-confirm__art .special-token {
   width: 4rem;
   height: 4rem;
   object-fit: contain;
@@ -4342,5 +4345,291 @@ html.native-shell .app.app--levels {
 .out-of-energy__ad {
   background: linear-gradient(145deg, #86efac, #22c55e);
   color: #052e16;
+}
+
+/* =============================================================================
+   POWER PIECES — glossy Royal Match-style specials
+   ============================================================================= */
+
+.special-token,
+.power-piece {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  pointer-events: none;
+  vertical-align: middle;
+}
+
+.power-piece__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.special-token.special-art--tile,
+.power-piece.special-art--tile {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.special-token.special-art--tiny,
+.power-piece.special-art--tiny {
+  width: 1.65rem;
+  height: 1.65rem;
+}
+
+.special-token.special-art--btn,
+.power-piece.special-art--btn {
+  width: 1.55rem;
+  height: 1.55rem;
+}
+
+.special-token.special-art--guide,
+.power-piece.special-art--guide {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.special-token.special-art--hero,
+.power-piece.special-art--hero {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+.special-token.special-art--card,
+.special-token.special-art--arrow,
+.special-token.special-art--power-card,
+.special-token.arrow-swoosh-fx__art,
+.power-piece.special-art--card,
+.power-piece.special-art--arrow,
+.power-piece.special-art--power-card,
+.power-piece.arrow-swoosh-fx__art {
+  width: 100%;
+  height: 100%;
+}
+
+.playing-card.power-card {
+  overflow: visible;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  animation: none;
+  filter: none;
+}
+
+.playing-card.power-card .power-card__shadow {
+  position: absolute;
+  left: 18%;
+  right: 18%;
+  bottom: 8%;
+  height: 14%;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.28);
+  filter: blur(2px);
+  pointer-events: none;
+}
+
+.playing-card.power-card .special-token,
+.playing-card.power-card .power-piece {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+}
+
+.playing-card.power-card .power-piece__svg {
+  transform: scale(1.2);
+}
+
+.playing-card.power-card .power-piece--arrow_h,
+.playing-card.power-card .power-piece--arrow_v,
+.playing-card.power-card .power-piece--joker,
+.playing-card.power-card .power-piece--rainbow {
+  animation: power-bob 1.7s ease-in-out infinite;
+}
+
+.playing-card.power-card .power-piece--bomb {
+  animation: power-bomb-bob 1.15s ease-in-out infinite;
+}
+
+.playing-card.power-card .power-piece--rainbow .power-piece__svg--ball {
+  animation: power-ball-spin 4.8s linear infinite;
+}
+
+.playing-card.power-card .power-piece__fuse {
+  animation: power-fuse-spark 0.55s ease-in-out infinite;
+}
+
+.playing-card.power-card.selected {
+  transform: scale(1.08);
+  z-index: 4;
+}
+
+.card-power-spawn .playing-card {
+  animation: power-spawn-pop 0.46s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+  z-index: 5;
+}
+
+.arrow-swoosh-fx {
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+}
+
+.arrow-swoosh-fx .power-piece,
+.arrow-swoosh-trail {
+  animation-duration: 0.56s;
+}
+
+.grid--boom {
+  animation: board-boom 0.64s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.bomb-burst-core {
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff7d6 0%, #fb923c 42%, #dc2626 70%, transparent 76%);
+  animation: bomb-core 0.64s ease-out forwards;
+}
+
+.rainbow-burst-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.rainbow-burst-wash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  animation: rainbow-wash 0.62s ease-out forwards;
+}
+
+.rainbow-burst-overlay--hearts .rainbow-burst-wash {
+  background: radial-gradient(circle at 50% 50%, rgba(251, 113, 133, 0.42), transparent 72%);
+}
+.rainbow-burst-overlay--diamonds .rainbow-burst-wash {
+  background: radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.42), transparent 72%);
+}
+.rainbow-burst-overlay--clubs .rainbow-burst-wash {
+  background: radial-gradient(circle at 50% 50%, rgba(74, 222, 128, 0.4), transparent 72%);
+}
+.rainbow-burst-overlay--spades .rainbow-burst-wash {
+  background: radial-gradient(circle at 50% 50%, rgba(96, 165, 250, 0.42), transparent 72%);
+}
+
+.rainbow-burst-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 22%;
+  height: 22%;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.75);
+  transform: translate(-50%, -50%) scale(0.4);
+  animation: rainbow-ring 0.62s ease-out forwards;
+}
+
+.rainbow-burst-sparks {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 22% 30%, #fde68a 0 3px, transparent 4px),
+    radial-gradient(circle at 74% 26%, #fb7185 0 3px, transparent 4px),
+    radial-gradient(circle at 34% 72%, #38bdf8 0 3px, transparent 4px),
+    radial-gradient(circle at 68% 66%, #a78bfa 0 3px, transparent 4px);
+  animation: rainbow-sparks 0.62s ease-out forwards;
+}
+
+.powers-shop-card__art,
+.powers-confirm__art {
+  overflow: visible;
+}
+
+.powers-shop-card__art .power-piece,
+.powers-confirm__art .power-piece,
+.powers-guide-list .power-piece {
+  filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.28));
+}
+
+.powers-tile--arrow_h .special-token.special-art--tile,
+.powers-tile--arrow_v .special-token.special-art--tile {
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes power-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-2px) scale(1.04); }
+}
+
+@keyframes power-bomb-bob {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-1px) scale(1.05); }
+  55% { transform: translateY(0) scale(0.98); }
+}
+
+@keyframes power-ball-spin {
+  from { transform: scale(1.2) rotate(0deg); }
+  to { transform: scale(1.2) rotate(360deg); }
+}
+
+@keyframes power-fuse-spark {
+  0%, 100% { opacity: 0.55; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@keyframes power-spawn-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  62% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes board-boom {
+  0% { transform: scale(1); }
+  18% { transform: scale(1.025); }
+  40% { transform: scale(0.99); }
+  100% { transform: scale(1); }
+}
+
+@keyframes bomb-core {
+  0% { transform: scale(0.25); opacity: 0; }
+  24% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+@keyframes rainbow-wash {
+  0% { opacity: 0; }
+  28% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes rainbow-ring {
+  0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(3.1); opacity: 0; }
+}
+
+@keyframes rainbow-sparks {
+  0% { transform: scale(0.75); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: scale(1.08); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .playing-card.power-card .power-piece,
+  .playing-card.power-card .power-piece__svg--ball,
+  .playing-card.power-card .power-piece__fuse,
+  .card-power-spawn .playing-card,
+  .grid--boom,
+  .rainbow-burst-wash,
+  .rainbow-burst-ring,
+  .rainbow-burst-sparks,
+  .bomb-burst-core {
+    animation: none !important;
+  }
 }
 

@@ -42,7 +42,7 @@ import {
 } from "../lib/blockers";
 import { mulberry32, type Rng } from "../lib/seededRng";
 import { findHintPath, type HintPath } from "../lib/hintFinder";
-import { playClearFeedback, playInvalidFeedback, unlockGameAudio } from "../lib/gameFeedback";
+import { haptic, playClearFeedback, playInvalidFeedback, playSfx, unlockGameAudio } from "../lib/gameFeedback";
 import { useSwipePath } from "../hooks/useSwipePath";
 import { PlayingCard } from "./PlayingCard";
 import { SpecialArt } from "./SpecialArt";
@@ -65,8 +65,9 @@ const ANIM = {
   pop: 260,
   popStagger: 32,
   blast: 380,
-  bombBurst: 520,
-  swoosh: 480,
+  bombBurst: 640,
+  swoosh: 560,
+  rainbow: 620,
   drop: 300,
   rain: 300,
   rainStagger: 18,
@@ -316,6 +317,8 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
     const [blasting, setBlasting] = useState<Set<string>>(new Set());
     const [arrowSweep, setArrowSweep] = useState<ArrowSweep | null>(null);
     const [bombBurst, setBombBurst] = useState<BombBurst | null>(null);
+    const [rainbowBurst, setRainbowBurst] = useState<Suit | null>(null);
+    const [boardBoom, setBoardBoom] = useState(false);
     const [hintCell, setHintCell] = useState<{ row: number; col: number } | null>(null);
     const [dropMap, setDropMap] = useState<Map<string, number>>(new Map());
     const [newKeys, setNewKeys] = useState<Set<string>>(new Set());
@@ -346,6 +349,8 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
       setBlasting(new Set());
       setArrowSweep(null);
       setBombBurst(null);
+      setRainbowBurst(null);
+      setBoardBoom(false);
       setDropMap(new Map());
       setNewKeys(new Set());
       setBusy(false);
@@ -498,6 +503,10 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
           next[target.row]![target.col] = { rank: "A", suit: "spades", special: type };
           return next;
         });
+        setNewKeys(new Set([`${target.row},${target.col}`]));
+        window.setTimeout(() => setNewKeys(new Set()), 520);
+        playSfx("power");
+        haptic("power");
         setHintCell(null);
         return true;
       },
@@ -537,6 +546,8 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
         setBlasting(new Set());
         setArrowSweep(null);
         setBombBurst(null);
+        setRainbowBurst(null);
+        setBoardBoom(false);
         setHintCell(null);
 
         if (isHand) {
@@ -664,6 +675,9 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
         if (anyBomb) {
           setBombBurst({ row: start.r, col: start.c });
           setBlasting(blast.size > 0 ? blast : new Set(cleared));
+          setBoardBoom(true);
+          playSfx("bomb");
+          haptic("bomb");
         }
         if (primaryArrowAxis) {
           setArrowSweep({
@@ -671,6 +685,10 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
             line: primaryArrowAxis === "row" ? start.r : start.c,
             from: primaryArrowAxis === "row" ? start.c : start.r,
           });
+          if (!anyBomb) {
+            playSfx("arrow");
+            haptic("arrow");
+          }
         }
         setPopping(cleared);
         setPopOrder(order);
@@ -738,6 +756,9 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
 
         const count = cleared.size;
         const pts = 0;
+        setRainbowBurst(targetSuit);
+        playSfx("rainbow");
+        haptic("rainbow");
         setPopping(cleared);
         setPopOrder(order);
 
@@ -759,7 +780,8 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
           `🌈 Cleared all ${suitLabel}! ${count} cards`,
           pts,
           null,
-          count
+          count,
+          ANIM.rainbow
         );
       },
       [board, blockers, commitClear]
@@ -800,6 +822,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
           if (result.hasJoker) toast += " 🃏";
           toast += formatEarnedSpecials(earned);
           showFeedback(toast);
+          if (result.hasJoker) playSfx("joker");
           playClearFeedback(awarded > finalPts);
           setScorePop(toast);
           if (scorePopTimer.current) window.clearTimeout(scorePopTimer.current);
@@ -1040,7 +1063,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
       >
         <div
           ref={gridRef}
-          className={`grid${boardShake ? " grid--shake" : ""}`}
+          className={`grid${boardShake ? " grid--shake" : ""}${boardBoom ? " grid--boom" : ""}`}
           data-locked={locked ? "" : undefined}
           style={gridStyle}
           onPointerDown={(e) => {
@@ -1095,6 +1118,7 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
                       isPopping          ? "card-clearing" : "",
                       isTappable         ? "card-tappable" : "",
                       isRainbow          ? "card-rainbow-drag" : "",
+                      isNew && cell.special ? "card-power-spawn" : "",
                     ].filter(Boolean).join(" ")}
                     style={cardStyle}
                   >
@@ -1145,6 +1169,14 @@ export const GameBoard = forwardRef<GameBoardHandle, Props>(
             <div className="bomb-burst-ring bomb-burst-ring--2" />
             <div className="bomb-burst-ring bomb-burst-ring--3" />
             <div className="bomb-burst-sparks" />
+            <div className="bomb-burst-core" />
+          </div>
+        )}
+        {rainbowBurst && (
+          <div className={`rainbow-burst-overlay rainbow-burst-overlay--${rainbowBurst}`} aria-hidden>
+            <div className="rainbow-burst-wash" />
+            <div className="rainbow-burst-ring" />
+            <div className="rainbow-burst-sparks" />
           </div>
         )}
       </div>

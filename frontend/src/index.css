@@ -1955,9 +1955,9 @@ section h2 {
 
 .arrow-swoosh-fx {
   position: absolute;
-  width: clamp(1.75rem, 8vw, 2.5rem);
-  height: clamp(1.75rem, 8vw, 2.5rem);
-  filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.9));
+  width: clamp(1.9rem, 9vw, 2.7rem);
+  height: clamp(1.9rem, 9vw, 2.7rem);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
 }
 
 .arrow-swoosh-fx__art {
@@ -1970,14 +1970,14 @@ section h2 {
   top: 50%;
   left: calc((var(--swoosh-from, 0) / 7) * 100%);
   transform: translate(-50%, -50%);
-  animation: arrow-swoosh-row 0.48s cubic-bezier(0.22, 0.9, 0.3, 1) forwards;
+  animation: arrow-swoosh-row 0.56s cubic-bezier(0.22, 0.9, 0.3, 1) forwards;
 }
 
 .arrow-swoosh-fx--col {
   left: 50%;
   top: calc((var(--swoosh-from, 0) / 7) * 100%);
   transform: translate(-50%, -50%);
-  animation: arrow-swoosh-col 0.48s cubic-bezier(0.22, 0.9, 0.3, 1) forwards;
+  animation: arrow-swoosh-col 0.56s cubic-bezier(0.22, 0.9, 0.3, 1) forwards;
 }
 
 .arrow-swoosh-trail {
@@ -2000,7 +2000,7 @@ section h2 {
   top: 50%;
   height: 42%;
   transform-origin: calc((var(--swoosh-from, 0) / 7) * 100%) center;
-  animation: arrow-swoosh-trail-row 0.48s ease-out forwards;
+  animation: arrow-swoosh-trail-row 0.56s ease-out forwards;
 }
 
 .arrow-swoosh-trail--col {
@@ -2017,7 +2017,7 @@ section h2 {
     rgba(56, 189, 248, 0.15) 80%,
     transparent 100%
   );
-  animation: arrow-swoosh-trail-col 0.48s ease-out forwards;
+  animation: arrow-swoosh-trail-col 0.56s ease-out forwards;
 }
 
 @keyframes arrow-swoosh-row {
@@ -2075,7 +2075,7 @@ section h2 {
   inset: -35%;
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 248, 220, 0.95) 0%, rgba(251, 146, 60, 0.55) 35%, transparent 70%);
-  animation: bomb-flash 0.52s ease-out forwards;
+  animation: bomb-flash 0.64s ease-out forwards;
 }
 
 .bomb-burst-ring {
@@ -2084,7 +2084,7 @@ section h2 {
   border-radius: 50%;
   border: 2px solid rgba(251, 191, 36, 0.85);
   box-shadow: 0 0 12px rgba(251, 146, 60, 0.65);
-  animation: bomb-ring 0.52s ease-out forwards;
+  animation: bomb-ring 0.64s ease-out forwards;
 }
 
 .bomb-burst-ring--2 {
@@ -2105,7 +2105,7 @@ section h2 {
     radial-gradient(circle at 70% 25%, rgba(255, 120, 60, 0.85) 0 2px, transparent 3px),
     radial-gradient(circle at 55% 75%, rgba(255, 230, 140, 0.9) 0 2px, transparent 3px),
     radial-gradient(circle at 20% 70%, rgba(255, 90, 50, 0.8) 0 2px, transparent 3px);
-  animation: bomb-sparks 0.52s ease-out forwards;
+  animation: bomb-sparks 0.64s ease-out forwards;
 }
 
 @keyframes bomb-flash {
@@ -2134,7 +2134,7 @@ section h2 {
   box-shadow: none;
   border-radius: 0;
   padding: 0;
-  animation: arrow-pulse 1.6s ease-in-out infinite;
+  animation: none;
 }
 
 .playing-card.power-card::before {

@@ -48,6 +48,7 @@ export function PlayingCard({ card, blocker, selected, guided, hinted, popping }
         ].filter(Boolean).join(" ")}
         aria-label={powerLabel[sp]}
       >
+        <span className="power-card__shadow" aria-hidden />
         <SpecialArt type={sp} className="special-art--power-card" />
 
         {blocker && isBlocked(blocker) && (
